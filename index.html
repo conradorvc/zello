@@ -4,12 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zello - Gestão de Creche e Hotel Pet</title>
+  <link rel="icon" type="image/png" href="assets/logopet.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <header class="top-bar">
     <div class="brand">
-      <span class="logo" aria-hidden="true">🐾</span>
+      <img src="assets/logopet.png" alt="Logo do Zello" class="brand-logo" />
       <div>
         <h1>Zello</h1>
         <p class="subtitle">Creche e Hotel Pet</p>
@@ -34,108 +38,245 @@
   <nav class="main-nav" aria-label="Navegação principal">
     <button type="button" class="nav-btn active" data-tab="inicio">Início</button>
     <button type="button" class="nav-btn" data-tab="presenca">Presença e Rotina</button>
+    <button type="button" class="nav-btn" data-tab="turmas">Turmas e Compatibilidade</button>
+    <button type="button" class="nav-btn" data-tab="meu-pet">Meu Pet</button>
     <button type="button" class="nav-btn" data-tab="chegando">Chegando</button>
     <button type="button" class="nav-btn" data-tab="feed">Feed e Recados</button>
     <button type="button" class="nav-btn" data-tab="gestao">Gestão</button>
   </nav>
 
   <main id="app-content">
+    <!-- INÍCIO -->
     <section id="tab-inicio" class="tab-content active" aria-labelledby="title-inicio">
       <div class="section-header">
-        <h2 id="title-inicio">Painel do Dia</h2>
-        <span id="current-role-badge" class="badge">Perfil ativo: Monitor</span>
+        <div>
+          <h2 id="title-inicio">Painel do Dia</h2>
+          <p id="inicio-subtitle" class="helper-text">Acompanhamento operacional do dia.</p>
+        </div>
+        <div class="header-controls">
+          <span id="current-role-badge" class="badge">Perfil ativo: Monitor</span>
+          <select id="tutor-pet-select" class="hidden" aria-label="Selecionar pet da família"></select>
+        </div>
       </div>
 
-      <div class="cards-grid">
-        <article class="card">
-          <h3>Alertas de Convivência e Saúde</h3>
-          <p><strong>Thor:</strong> evitar brincadeiras bruscas com cães muito pequenos após o almoço.</p>
-          <p><strong>Mel:</strong> restrição alimentar e medicação às 14h.</p>
-        </article>
+      <div id="inicio-cards" class="cards-grid"></div>
 
-        <article class="card">
-          <h3>Retirada Segura e Pertences</h3>
-          <p>Confira sempre a foto do conjunto de pertences e confirme quem está autorizado a buscar cada pet.</p>
-        </article>
+      <article id="tutor-routine-panel" class="card med-panel hidden">
+        <div class="card-head-row">
+          <h3>Rotina de Hoje Enviada pela Creche</h3>
+          <span class="helper-text">Atualizado sempre que o monitor registra a rotina</span>
+        </div>
+        <ul id="tutor-routine-list" class="clean-list"></ul>
+      </article>
 
-        <article class="card">
-          <h3>Resumo Operacional</h3>
-          <p id="summary-stats">Carregando indicadores...</p>
-        </article>
-      </div>
+      <article class="card med-panel">
+        <div class="card-head-row">
+          <h3>Medicações Fixas e Horários do Dia</h3>
+          <span class="helper-text">Qualquer perfil pode registrar para a equipe não falhar</span>
+        </div>
+        <form id="medication-form" class="inline-form">
+          <select id="med-pet" aria-label="Pet da medicação"></select>
+          <input type="text" id="med-name" placeholder="Medicamento (ex.: Apoquel)" required />
+          <input type="date" id="med-date" aria-label="Data da medicação" required />
+          <input type="time" id="med-time" aria-label="Hora da medicação" required />
+          <input type="text" id="med-notes" placeholder="Instrução (ex.: com comida)" />
+          <button type="submit" class="btn-primary">Registrar dose</button>
+        </form>
+        <ul id="medication-list" class="clean-list"></ul>
+      </article>
     </section>
 
+    <!-- PRESENÇA E ROTINA (MONITOR / DONO) -->
     <section id="tab-presenca" class="tab-content" aria-labelledby="title-presenca">
       <div class="section-header">
         <div>
-          <h2 id="title-presenca">Lista de Presença e Registro Rápido</h2>
-          <p class="helper-text">A foto e o nome do pet ficam travados à esquerda enquanto você rola a tabela para o lado.</p>
+          <h2 id="title-presenca">Lista de Presença e Rotina</h2>
+          <p class="helper-text">Selecione vários cães de uma vez para ações em lote ou registre um por um.</p>
         </div>
-        <button type="button" id="btn-reset-day" class="btn-secondary">Resetar exemplo</button>
+        <div class="header-controls">
+          <input type="search" id="presence-search" placeholder="Buscar pet, tutor ou turma..." aria-label="Buscar pet ou tutor" />
+          <select id="presence-filter" aria-label="Filtrar rotina">
+            <option value="todos">Todos</option>
+            <option value="alergia">Com alergia</option>
+            <option value="atencao">Em atenção/saúde</option>
+            <option value="presentes">Presentes</option>
+          </select>
+          <button type="button" id="btn-reset-day" class="btn-secondary">Resetar exemplo</button>
+        </div>
       </div>
+
+      <!-- Barra de seleção múltipla -->
+      <div class="batch-bar" aria-label="Ações em lote para pets selecionados">
+        <span id="selected-count-badge" class="badge">0 selecionado(s)</span>
+        <button type="button" id="batch-present" class="mini-btn">Marcar presentes</button>
+        <button type="button" id="batch-breakfast" class="mini-btn">Café: Comeu tudo</button>
+        <button type="button" id="batch-health" class="mini-btn">Saúde: Normal</button>
+        <button type="button" id="batch-rest" class="mini-btn">Descanso: Relaxado</button>
+        <button type="button" id="batch-register" class="btn-primary">Registrar selecionados</button>
+      </div>
+
+      <div id="routine-toast" class="toast hidden" role="status" aria-live="polite"></div>
 
       <div class="table-container" role="region" aria-label="Tabela de presença e rotina dos pets">
         <table class="presence-table">
           <thead>
             <tr>
-              <th class="sticky-col">Pet</th>
+              <th class="sticky-col">
+                <label class="check-inline">
+                  <input type="checkbox" id="select-all-pets" aria-label="Selecionar todos os pets filtrados" />
+                  <span>Pet e Tutor</span>
+                </label>
+              </th>
+              <th>Turma</th>
               <th>Entrada</th>
               <th>Presença</th>
               <th>Café</th>
               <th>Almoço</th>
               <th>Jantar</th>
               <th>Saúde</th>
-              <th>Descanso</th>
-              <th>Observação</th>
+              <th>Descanso (agora)</th>
+              <th>Nota do momento</th>
+              <th>Ação</th>
             </tr>
           </thead>
           <tbody id="presence-tbody"></tbody>
         </table>
       </div>
+
+      <!-- Registros compactos com filtro por pet e paginação -->
+      <article class="card med-panel">
+        <div class="card-head-row">
+          <div>
+            <h3>Rotinas Registradas Hoje</h3>
+            <span class="helper-text">Filtre por pet para não gerar rolagem gigante em dias com 20–30 cães</span>
+          </div>
+          <div class="header-controls">
+            <select id="log-pet-filter" aria-label="Filtrar histórico por pet">
+              <option value="todos">Todos os pets</option>
+            </select>
+            <button type="button" id="btn-toggle-logs" class="btn-secondary">Ver todos</button>
+          </div>
+        </div>
+        <ul id="routine-log-list" class="clean-list"></ul>
+      </article>
     </section>
 
-    <section id="tab-chegando" class="tab-content" aria-labelledby="title-chegando">
+    <!-- TURMAS E COMPATIBILIDADE -->
+    <section id="tab-turmas" class="tab-content" aria-labelledby="title-turmas">
       <div class="section-header">
-        <h2 id="title-chegando">Chegando e Saída</h2>
+        <div>
+          <h2 id="title-turmas">Turmas e Compatibilidade</h2>
+          <p class="helper-text">Organização por pátio/perfil e relação de convivência entre os cães.</p>
+        </div>
+      </div>
+      <div id="groups-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- MEU PET (TUTOR) -->
+    <section id="tab-meu-pet" class="tab-content" aria-labelledby="title-meu-pet">
+      <div class="section-header">
+        <div>
+          <h2 id="title-meu-pet">Ficha Completa do Pet e Família</h2>
+          <p class="helper-text">Informações de segurança, alimentação, vacinas e autorização de retirada.</p>
+        </div>
       </div>
 
-      <div class="cards-grid">
+      <div id="pet-profile-content" class="cards-grid"></div>
+
+      <div class="cards-grid secondary-grid">
         <article class="card">
-          <h3>Sinalização Rápida do Tutor</h3>
-          <form id="arriving-form" class="stack-form">
-            <label for="arriving-pet">Pet</label>
-            <select id="arriving-pet" required>
-              <option value="Luna">Luna</option>
-              <option value="Thor">Thor</option>
-              <option value="Mel">Mel</option>
+          <h3>Adicionar Vacina ao Histórico</h3>
+          <form id="vaccine-form" class="stack-form">
+            <label for="vac-name">Nome da vacina</label>
+            <input type="text" id="vac-name" placeholder="Ex.: Antirrábica, V10, Gripe" required />
+
+            <label for="vac-date">Data de aplicação</label>
+            <input type="date" id="vac-date" required />
+
+            <label for="vac-status">Estado</label>
+            <select id="vac-status">
+              <option value="Em dia">Em dia</option>
+              <option value="A vencer">A vencer</option>
+              <option value="Atrasada">Atrasada</option>
             </select>
 
-            <label for="arriving-action">Movimento</label>
-            <select id="arriving-action">
-              <option value="Entregar">Entregar na creche</option>
-              <option value="Buscar">Buscar na creche</option>
-            </select>
-
-            <label for="arriving-eta">Previsão de chegada</label>
-            <input type="text" id="arriving-eta" placeholder="Ex.: 10 minutos (1,8 km)" required />
-
-            <button type="submit" class="btn-primary">Registrar sinalização</button>
+            <button type="submit" class="btn-primary">Salvar vacina</button>
           </form>
         </article>
 
         <article class="card">
-          <h3>Pets Sinalizados</h3>
+          <h3>Atualizar Autorização de Retirada e Restrições</h3>
+          <form id="safety-form" class="stack-form">
+            <label for="safe-authorized">Quem PODE buscar (separado por vírgula)</label>
+            <input type="text" id="safe-authorized" placeholder="Ex.: Juliana Jordão, Avó Maria" required />
+
+            <label for="safe-blocked">Quem NÃO PODE buscar (bloqueio)</label>
+            <input type="text" id="safe-blocked" placeholder="Ex.: Desconhecidos sem código" />
+
+            <label for="safe-allowed-food">O que PODE comer</label>
+            <input type="text" id="safe-allowed-food" placeholder="Ex.: Ração hipoalergênica, maçã sem semente" />
+
+            <label for="safe-allergies">Alergias e o que NÃO pode comer</label>
+            <input type="text" id="safe-allergies" placeholder="Ex.: Frango, corantes, ossos cozidos" />
+
+            <label for="safe-critical">Pontos críticos / comportamento</label>
+            <textarea id="safe-critical" rows="2" placeholder="Ex.: Ansiedade de separação no portão"></textarea>
+
+            <button type="submit" class="btn-primary">Atualizar ficha</button>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <!-- CHEGANDO E SAÍDA -->
+    <section id="tab-chegando" class="tab-content" aria-labelledby="title-chegando">
+      <div class="section-header">
+        <div>
+          <h2 id="title-chegando">Chegando e Saída</h2>
+          <p id="chegando-helper" class="helper-text">Coordenação entre sinalização do tutor e confirmação da equipe.</p>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <article id="tutor-arriving-card" class="card">
+          <h3>Sinalizar Ida do Tutor</h3>
+          <form id="arriving-form" class="stack-form">
+            <label for="arriving-pet">Pet</label>
+            <select id="arriving-pet" required></select>
+
+            <label for="arriving-action">Movimento</label>
+            <select id="arriving-action">
+              <option value="Entregar">Vou entregar na creche</option>
+              <option value="Buscar">Vou buscar na creche</option>
+            </select>
+
+            <label for="arriving-pickup-person">Pessoa que vai retirar/entregar</label>
+            <input type="text" id="arriving-pickup-person" placeholder="Ex.: Conrado Vieira" required />
+
+            <label for="arriving-eta">Previsão de chegada</label>
+            <input type="text" id="arriving-eta" placeholder="Ex.: 12 minutos (1,9 km)" required />
+
+            <button type="submit" class="btn-primary">Enviar sinalização</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h3>Fila de Confirmação</h3>
           <ul id="arriving-list" class="clean-list"></ul>
         </article>
       </div>
     </section>
 
+    <!-- FEED / CHAT -->
     <section id="tab-feed" class="tab-content" aria-labelledby="title-feed">
       <div class="section-header">
-        <h2 id="title-feed">Feed e Recados da Turma</h2>
+        <div>
+          <h2 id="title-feed">Feed e Recados da Turma</h2>
+          <p id="feed-helper" class="helper-text">Comunicados gerais ou direcionados a um pet específico.</p>
+        </div>
       </div>
 
-      <div class="cards-grid">
+      <div id="staff-feed-layout" class="cards-grid">
         <article class="card">
           <h3>Novo Comunicado</h3>
           <form id="feed-form" class="stack-form">
@@ -147,7 +288,14 @@
               <option value="Todos">Todos os tutores</option>
               <option value="Alunos creche">Alunos creche</option>
               <option value="Hóspedes recorrentes">Hóspedes recorrentes</option>
+              <option value="Pet específico">Pet específico</option>
             </select>
+
+            <div id="feed-pet-box" class="hidden">
+              <label for="feed-pet-input">Digitar nome do pet</label>
+              <input type="text" id="feed-pet-input" list="pets-datalist" placeholder="Comece a digitar o nome..." />
+              <datalist id="pets-datalist"></datalist>
+            </div>
 
             <label for="feed-message">Mensagem</label>
             <textarea id="feed-message" rows="3" placeholder="Escreva o recado com clareza..." required></textarea>
@@ -161,30 +309,37 @@
           <div id="feed-list" class="stack-list"></div>
         </article>
       </div>
+
+      <div id="tutor-chat-layout" class="cards-grid hidden">
+        <article class="card">
+          <h3>Chat Direto com a Creche</h3>
+          <div id="tutor-chat-messages" class="chat-box"></div>
+          <form id="tutor-chat-form" class="inline-form" style="margin-top: 0.75rem;">
+            <input type="text" id="tutor-chat-input" placeholder="Envie uma dúvida ou recado sobre o seu pet..." required />
+            <button type="submit" class="btn-primary">Enviar</button>
+          </form>
+        </article>
+      </div>
     </section>
 
+    <!-- GESTÃO (DONO) -->
     <section id="tab-gestao" class="tab-content" aria-labelledby="title-gestao">
       <div class="section-header">
-        <h2 id="title-gestao">Gestão, Prevenção e Financeiro</h2>
+        <div>
+          <h2 id="title-gestao">Gestão, Prevenção e Financeiro</h2>
+          <p class="helper-text">Clique em qualquer indicador abaixo para abrir a lista detalhada.</p>
+        </div>
       </div>
 
-      <div class="cards-grid">
-        <article class="card">
-          <h3>Agenda Mensal de Prevenção e Aniversários</h3>
-          <ul class="clean-list">
-            <li><strong>Vacina V10:</strong> Thor - dia 20</li>
-            <li><strong>Vermifugação:</strong> Mel - dia 22</li>
-            <li><strong>Aniversário:</strong> Luna - dia 28</li>
-          </ul>
-        </article>
+      <div id="gestao-cards" class="cards-grid"></div>
 
-        <article class="card">
-          <h3>Controle Financeiro (Visão do Dono)</h3>
-          <p><strong>Mensalidades em dia:</strong> 18 famílias</p>
-          <p><strong>Pendentes no mês:</strong> 3 famílias</p>
-          <p><strong>Pacotes ativos de creche:</strong> 21 planos</p>
-        </article>
-      </div>
+      <article id="gestao-detail-card" class="card med-panel">
+        <div class="card-head-row">
+          <h3 id="gestao-detail-title">Detalhamento</h3>
+          <span class="helper-text" id="gestao-detail-subtitle">Selecione um card acima para ver a lista completa.</span>
+        </div>
+        <div id="gestao-detail-body"></div>
+      </article>
     </section>
   </main>
 
