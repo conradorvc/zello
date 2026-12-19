@@ -1,4 +1,4 @@
-const STORAGE_KEY = "zello_state_v5";
+const STORAGE_KEY = "zello_state_v6";
 
 const ROLE_PERMISSIONS = {
   monitor: {
@@ -901,6 +901,95 @@ function renderPresenceTable() {
   updateSelectedBadge();
 }
 
+function ensurePetRegistrationCard() {
+  const gestaoSection = document.getElementById("tab-gestao");
+  if (!gestaoSection) return;
+
+  let card = document.getElementById("gestao-new-pet-card");
+  if (card) return;
+
+  card = document.createElement("article");
+  card.id = "gestao-new-pet-card";
+  card.className = "card med-panel";
+  card.innerHTML = `
+    <div class="card-head-row">
+      <h3>Cadastro Rápido de Novo Pet e Família</h3>
+      <span class="helper-text">O pet cadastrado já aparece em Presença, Turmas, Chegando e Financeiro</span>
+    </div>
+    <form id="new-pet-form" class="inline-form">
+      <input type="text" id="np-name" placeholder="Nome do pet" required />
+      <input type="text" id="np-breed" placeholder="Raça (ex.: SRD, Poodle)" required />
+      <input type="text" id="np-age" placeholder="Idade (ex.: 2 anos)" required />
+      <select id="np-group" aria-label="Turma do pet">
+        ${GROUP_OPTIONS.map((g) => `<option value="${g}">${g}</option>`).join("")}
+      </select>
+      <input type="text" id="np-tutor" placeholder="Nome do tutor" required />
+      <input type="text" id="np-phone" placeholder="Telefone do tutor" required />
+      <input type="text" id="np-plan" placeholder="Plano (ex.: Creche 3x)" required />
+      <input type="text" id="np-fee" placeholder="Mensalidade (ex.: R$ 490,00)" required />
+      <input type="text" id="np-due" placeholder="Vencimento (ex.: Dia 10)" required />
+      <input type="text" id="np-allergies" placeholder="Alergias (separadas por vírgula)" />
+      <select id="np-billing" aria-label="Situação inicial da mensalidade">
+        <option value="Em dia">Em dia</option>
+        <option value="Pendente">Pendente</option>
+      </select>
+      <button type="submit" class="btn-primary">Cadastrar pet</button>
+    </form>
+  `;
+
+  gestaoSection.appendChild(card);
+
+  document.getElementById("new-pet-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("np-name").value.trim();
+    const tutorName = document.getElementById("np-tutor").value.trim();
+    if (!name || !tutorName) return;
+
+    const allergiesRaw = document.getElementById("np-allergies").value.trim();
+    const newId = `pet-${Date.now()}`;
+
+    state.pets.push({
+      id: newId,
+      name,
+      breed: document.getElementById("np-breed").value.trim(),
+      age: document.getElementById("np-age").value.trim(),
+      group: document.getElementById("np-group").value,
+      compatibleWith: [],
+      avoidWith: [],
+      photo: getFallbackAvatar(name),
+      tutor: {
+        name: tutorName,
+        phone: document.getElementById("np-phone").value.trim(),
+        photo: "assets/logopet.png"
+      },
+      billingStatus: document.getElementById("np-billing").value,
+      planName: document.getElementById("np-plan").value.trim(),
+      monthlyFee: document.getElementById("np-fee").value.trim(),
+      dueDay: document.getElementById("np-due").value.trim(),
+      authorizedPickups: [tutorName],
+      blockedPickups: ["Terceiros sem autorização prévia"],
+      allowedFood: "Ração padrão da família",
+      allergies: allergiesRaw ? allergiesRaw.split(",").map((s) => s.trim()).filter(Boolean) : [],
+      criticalNotes: "Sem observações críticas registradas.",
+      vaccines: [],
+      checkin: "--:--",
+      present: false,
+      breakfast: "Pendente",
+      lunch: "Pendente",
+      dinner: "Pendente",
+      health: "Normal",
+      rest: "Relaxado",
+      notes: "Recém-cadastrado."
+    });
+
+    state.selectedGroupPetId = newId;
+    saveState();
+    e.target.reset();
+    renderAll();
+    showToast(`${name} cadastrado com sucesso!`);
+  });
+}
+
 function renderGestao() {
   const cardsEl = document.getElementById("gestao-cards");
   const titleEl = document.getElementById("gestao-detail-title");
@@ -908,10 +997,12 @@ function renderGestao() {
   const bodyEl = document.getElementById("gestao-detail-body");
   if (!cardsEl) return;
 
+  ensurePetRegistrationCard();
+
   const emDia = state.pets.filter((p) => p.billingStatus === "Em dia");
   const pendentes = state.pets.filter((p) => p.billingStatus === "Pendente");
   const allVaccines = state.pets.flatMap((p) =>
-    p.vaccines.map((v) => ({ petName: p.name, tutorName: p.tutor.name, ...v }))
+    p.vaccines.map((v, idx) => ({ petId: p.id, petName: p.name, tutorName: p.tutor.name, idx, ...v }))
   );
   const vacEmDia = allVaccines.filter((v) => v.status === "Em dia").length;
   const vacPendentes = allVaccines.length - vacEmDia;
@@ -947,18 +1038,28 @@ function renderGestao() {
   if (state.gestaoView === "em-dia") {
     titleEl.textContent = "Famílias com Mensalidade em Dia";
     subEl.textContent = `${emDia.length} família(s) sem pendências.`;
-    bodyEl.innerHTML = `<ul class="clean-list">${emDia
-      .map(
-        (p) => `<li><span class="tag tag-ok">Em dia</span> <strong>${p.tutor.name}</strong> (pet: ${p.name}) — ${p.planName} • ${p.monthlyFee} • Venc.: ${p.dueDay}</li>`
-      )
-      .join("")}</ul>`;
+    bodyEl.innerHTML = emDia.length
+      ? `<ul class="clean-list">${emDia
+          .map(
+            (p) => `
+            <li style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <span><span class="tag tag-ok">Em dia</span> <strong>${p.tutor.name}</strong> (pet: ${p.name}) — ${p.planName} • ${p.monthlyFee} • Venc.: ${p.dueDay}</span>
+              <button type="button" class="mini-btn" data-toggle-billing="${p.id}">Marcar pendente</button>
+            </li>`
+          )
+          .join("")}</ul>`
+      : "<p>Nenhuma família marcada como em dia.</p>";
   } else if (state.gestaoView === "pendentes") {
     titleEl.textContent = "Famílias Pendentes no Mês";
     subEl.textContent = `${pendentes.length} família(s) aguardando pagamento.`;
     bodyEl.innerHTML = pendentes.length
       ? `<ul class="clean-list">${pendentes
           .map(
-            (p) => `<li><span class="tag tag-danger">Pendente</span> <strong>${p.tutor.name}</strong> (pet: ${p.name}) — ${p.monthlyFee} • Venc.: ${p.dueDay} • Tel: ${p.tutor.phone}</li>`
+            (p) => `
+            <li style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <span><span class="tag tag-danger">Pendente</span> <strong>${p.tutor.name}</strong> (pet: ${p.name}) — ${p.monthlyFee} • Venc.: ${p.dueDay} • Tel: ${p.tutor.phone}</span>
+              <button type="button" class="btn-primary" data-toggle-billing="${p.id}">Marcar como pago</button>
+            </li>`
           )
           .join("")}</ul>`
       : "<p>Nenhuma família pendente no momento.</p>";
@@ -973,12 +1074,69 @@ function renderGestao() {
   } else if (state.gestaoView === "vacinas") {
     titleEl.textContent = "Controle de Vacinas e Prevenção";
     subEl.textContent = `${vacEmDia} em dia • ${vacPendentes} a vencer ou atrasada(s).`;
-    bodyEl.innerHTML = `<ul class="clean-list">${allVaccines
-      .map((v) => {
-        const cls = v.status === "Em dia" ? "tag-ok" : v.status === "A vencer" ? "tag-alert" : "tag-danger";
-        return `<li><span class="tag ${cls}">${v.status}</span> <strong>${v.petName}</strong> (${v.tutorName}) — ${v.name} • Data: ${v.date}</li>`;
-      })
-      .join("")}</ul>`;
+    bodyEl.innerHTML = `
+      <form id="gestao-vaccine-form" class="inline-form">
+        <select id="gv-pet" aria-label="Pet da vacina">
+          ${state.pets.map((p) => `<option value="${p.id}">${p.name}</option>`).join("")}
+        </select>
+        <input type="text" id="gv-name" placeholder="Vacina (ex.: Gripe, V10)" required />
+        <input type="date" id="gv-date" required />
+        <select id="gv-status">
+          <option value="Em dia">Em dia</option>
+          <option value="A vencer">A vencer</option>
+          <option value="Atrasada">Atrasada</option>
+        </select>
+        <button type="submit" class="btn-primary">Registrar vacina</button>
+      </form>
+      <ul class="clean-list">
+        ${
+          allVaccines.length
+            ? allVaccines
+                .map((v) => {
+                  const cls = v.status === "Em dia" ? "tag-ok" : v.status === "A vencer" ? "tag-alert" : "tag-danger";
+                  return `
+                    <li style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+                      <span><span class="tag ${cls}">${v.status}</span> <strong>${v.petName}</strong> (${v.tutorName}) — ${v.name} • Data: ${v.date}</span>
+                      ${
+                        v.status !== "Em dia"
+                          ? `<button type="button" class="mini-btn" data-mark-vac-ok="${v.petId}|${v.idx}">Marcar Em dia</button>`
+                          : ""
+                      }
+                    </li>`;
+                })
+                .join("")
+            : "<li>Nenhuma vacina registrada ainda.</li>"
+        }
+      </ul>
+    `;
+
+    document.getElementById("gestao-vaccine-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const petId = document.getElementById("gv-pet").value;
+      const pet = state.pets.find((p) => p.id === petId);
+      if (!pet) return;
+      pet.vaccines.unshift({
+        name: document.getElementById("gv-name").value.trim(),
+        date: document.getElementById("gv-date").value,
+        status: document.getElementById("gv-status").value
+      });
+      saveState();
+      renderGestao();
+      renderTutorPetProfile();
+    });
+
+    bodyEl.querySelectorAll("[data-mark-vac-ok]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [petId, idx] = btn.dataset.markVacOk.split("|");
+        const pet = state.pets.find((p) => p.id === petId);
+        if (pet && pet.vaccines[Number(idx)]) {
+          pet.vaccines[Number(idx)].status = "Em dia";
+          saveState();
+          renderGestao();
+          renderTutorPetProfile();
+        }
+      });
+    });
   } else if (state.gestaoView === "rotinas") {
     titleEl.textContent = "Resumo das Rotinas Registradas Hoje";
     subEl.textContent = `${state.routineLogs.length} registro(s) enviados pela equipe.`;
@@ -990,6 +1148,16 @@ function renderGestao() {
           .join("")}</ul>`
       : "<p>Nenhuma rotina registrada hoje ainda.</p>";
   }
+
+  bodyEl.querySelectorAll("[data-toggle-billing]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pet = state.pets.find((p) => p.id === btn.dataset.toggleBilling);
+      if (!pet) return;
+      pet.billingStatus = pet.billingStatus === "Em dia" ? "Pendente" : "Em dia";
+      saveState();
+      renderGestao();
+    });
+  });
 }
 
 function renderTutorPetProfile() {
