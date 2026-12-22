@@ -54,6 +54,12 @@ body.high-contrast {
   box-sizing: border-box;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   font-family: var(--font-body);
@@ -88,6 +94,7 @@ h1, h2, h3 {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .brand-logo {
@@ -98,6 +105,7 @@ h1, h2, h3 {
   border: 1px solid var(--border-color);
   background-color: var(--bg-subtle);
   padding: 2px;
+  flex-shrink: 0;
 }
 
 .brand h1 {
@@ -146,6 +154,12 @@ h1, h2, h3 {
   overflow-x: auto;
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.main-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-btn {
@@ -234,6 +248,7 @@ h1, h2, h3 {
   border-radius: 14px;
   padding: 1.15rem;
   box-shadow: 0 3px 10px rgba(31, 41, 51, 0.04);
+  min-width: 0;
 }
 
 .card-clickable {
@@ -299,6 +314,7 @@ h1, h2, h3 {
 .inline-form input,
 .inline-form select {
   flex: 1 1 150px;
+  min-width: 0;
 }
 
 .table-container {
@@ -347,6 +363,7 @@ h1, h2, h3 {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
 }
 
 .pet-avatar {
@@ -356,6 +373,7 @@ h1, h2, h3 {
   object-fit: cover;
   border: 2px solid var(--brand-orange);
   background-color: var(--bg-subtle);
+  flex-shrink: 0;
 }
 
 .tutor-avatar {
@@ -365,6 +383,7 @@ h1, h2, h3 {
   object-fit: cover;
   border: 1px solid var(--brand-teal);
   background-color: var(--bg-subtle);
+  flex-shrink: 0;
 }
 
 .pet-hero-photo {
@@ -373,12 +392,14 @@ h1, h2, h3 {
   border-radius: 16px;
   object-fit: cover;
   border: 2px solid var(--brand-orange);
+  flex-shrink: 0;
 }
 
 .pet-meta {
   display: block;
   font-size: 0.8rem;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .tag-row {
@@ -447,6 +468,7 @@ textarea {
   border: 1px solid var(--border-color);
   background-color: var(--bg-surface);
   color: var(--text-primary);
+  max-width: 100%;
 }
 
 input:focus,
@@ -503,6 +525,7 @@ button:focus-visible {
 .feed-item {
   padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--border-color);
+  overflow-wrap: anywhere;
 }
 
 .clean-list li:last-child,
@@ -531,6 +554,7 @@ button:focus-visible {
   padding: 0.6rem 0.8rem;
   border-radius: 10px;
   max-width: 82%;
+  overflow-wrap: anywhere;
 }
 
 .chat-msg.tutor {
@@ -543,4 +567,81 @@ button:focus-visible {
   align-self: flex-start;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
+}
+
+/* Responsividade mobile */
+@media (max-width: 768px) {
+  .top-bar {
+    padding: 0.8rem 0.9rem;
+    gap: 0.7rem;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .brand h1 {
+    font-size: 1.38rem;
+  }
+
+  .subtitle {
+    font-size: 0.8rem;
+  }
+
+  .top-actions,
+  .header-controls {
+    width: 100%;
+    gap: 0.4rem;
+  }
+
+  .main-nav {
+    padding: 0 0.45rem;
+    gap: 0.25rem;
+  }
+
+  .nav-btn {
+    flex: 0 0 auto;
+    padding: 0.75rem 0.8rem;
+    font-size: 0.88rem;
+  }
+
+  #app-content {
+    padding: 0.85rem;
+  }
+
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inline-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inline-form input,
+  .inline-form select,
+  .inline-form button {
+    width: 100%;
+  }
+
+  .batch-bar .btn-primary,
+  .batch-bar .btn-secondary {
+    flex: 1 1 auto;
+  }
+
+  .presence-table th,
+  .presence-table td {
+    padding: 0.65rem 0.7rem;
+    font-size: 0.88rem;
+  }
+
+  .pet-avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .chat-msg {
+    max-width: 92%;
+  }
 }
